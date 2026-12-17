@@ -1,0 +1,243 @@
+/* 全域重設與全螢幕鎖定 */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #141824;
+  font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+/* 3D 場景全螢幕容器 */
+#scene-container {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  cursor: grab;
+  touch-action: none;
+}
+
+#scene-container:active {
+  cursor: grabbing;
+}
+
+/* 進店／出店的黑幕過渡 */
+#fade-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: #000000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+  z-index: 20;
+}
+
+#fade-overlay.active {
+  opacity: 1;
+}
+
+/* 畫面上方中央：闖關完成橫幅 */
+#clear-banner {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translate(-50%, -140%);
+  padding: 12px 28px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(255, 45, 149, 0.95), rgba(112, 46, 255, 0.95));
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 20px rgba(255, 45, 149, 0.6);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+  z-index: 15;
+  white-space: nowrap;
+}
+
+#clear-banner.show {
+  transform: translate(-50%, 0);
+  opacity: 1;
+}
+
+/* 提示文字（預設：畫面下方中央） */
+#prompt-box {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 22px;
+  border-radius: 12px;
+  background-color: rgba(18, 20, 32, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  z-index: 12;
+  pointer-events: none;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* 互動提示強調樣式（例如靠近電玩店門口的「按 E 開門」） */
+#prompt-box.highlight {
+  background-color: rgba(255, 45, 149, 0.92);
+  border-color: #ffd6eb;
+  box-shadow: 0 0 20px rgba(255, 45, 149, 0.75);
+}
+
+/* 手機操作按鈕（預設隱藏，手機或窄螢幕 / 觸控模式顯示） */
+#mobile-controls {
+  display: none;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 14;
+}
+
+.ctrl-btn {
+  pointer-events: auto;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  background-color: rgba(20, 24, 38, 0.72);
+  color: #ffffff;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  touch-action: none;
+  transition: transform 0.08s ease, background-color 0.12s ease;
+}
+
+.ctrl-btn:active,
+.ctrl-btn.pressed {
+  transform: scale(0.93);
+  background-color: rgba(255, 45, 149, 0.85);
+}
+
+/* 左下角方向鍵區塊 */
+#dpad {
+  position: fixed;
+  left: 22px;
+  bottom: 22px;
+  width: 156px;
+  height: 156px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.pad-btn {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  font-size: 20px;
+}
+
+.pad-btn[data-dir="up"] {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.pad-btn[data-dir="left"] {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.pad-btn[data-dir="right"] {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.pad-btn[data-dir="down"] {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+/* 右下角圓形 E 按鈕 */
+.action-btn {
+  position: fixed;
+  right: 26px;
+  bottom: 34px;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  font-size: 26px;
+  background-color: rgba(112, 46, 255, 0.85);
+}
+
+/* 手機模式樣式（JS 加上 .mobile-mode 時生效） */
+body.mobile-mode #mobile-controls {
+  display: block;
+}
+
+body.mobile-mode #prompt-box {
+  top: 18px;
+  bottom: auto;
+  font-size: 14px;
+  padding: 8px 16px;
+}
+
+body.mobile-mode #clear-banner {
+  top: 64px;
+  font-size: 16px;
+  padding: 10px 20px;
+}
+
+/* 窄螢幕 / F12 手機模擬寬度（<= 900px）時也套用手機模式 */
+@media (max-width: 900px) {
+  #mobile-controls {
+    display: block;
+  }
+
+  #prompt-box {
+    top: 18px;
+    bottom: auto;
+    font-size: 14px;
+    padding: 8px 16px;
+  }
+
+  #clear-banner {
+    top: 64px;
+    font-size: 16px;
+    padding: 10px 20px;
+  }
+}
+
+/* 遊戲全螢幕 iframe 遮罩層 */
+#game-frame-wrapper {
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #000000;
+  z-index: 30;
+}
+
+#game-frame-wrapper.active {
+  display: block;
+}
+
+#game-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}
